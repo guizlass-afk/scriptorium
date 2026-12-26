@@ -17,7 +17,7 @@ function markDirty() {
 
 // ---------- Personagens ----------
 function addCharacter(name) {
-  const c = { id: uid('char'), name: name || 'Novo personagem', aliases: [], role: '', status: '', tags: [], description: '', notes: '', color: randomColor() };
+  const c = { id: uid('char'), name: name || 'Novo personagem', aliases: [], role: '', status: '', tags: [], description: '', notes: '', color: randomColor(), images: [] };
   state.characters.push(c);
   markDirty();
   return c;
@@ -31,7 +31,7 @@ function deleteCharacter(id) {
 
 // ---------- Locais ----------
 function addLocation(name) {
-  const l = { id: uid('loc'), name: name || 'Novo local', tags: [], description: '', notes: '' };
+  const l = { id: uid('loc'), name: name || 'Novo local', tags: [], description: '', notes: '', images: [] };
   state.locations.push(l);
   markDirty();
   return l;

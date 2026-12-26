@@ -117,6 +117,7 @@ function renderCharacters(root) {
         el('input', { class: 'title-input', value: c.name, oninput: (e) => { c.name = e.target.value; markDirty(); renderListItemsOnly(); } }),
         el('button', { class: 'btn-danger', onclick: () => { if (confirm(`Excluir "${c.name}"?`)) { deleteCharacter(c.id); ui.selectedCharacterId = null; renderActiveTab(); } } }, 'Excluir'),
       ]),
+      buildImageGallery(c, renderActiveTab),
       labeledInput('Papel na história', c.role, (v) => { c.role = v; markDirty(); }, 'Protagonista, mentor, antagonista…'),
       labeledInput('Status', c.status, (v) => { c.status = v; markDirty(); }, 'Vivo, morto, desaparecido…'),
       labeledInput('Apelidos/outros nomes (separados por vírgula)', c.aliases.join(', '), (v) => { c.aliases = parseTags(v); markDirty(); }),
@@ -153,6 +154,7 @@ function renderLocations(root) {
         el('input', { class: 'title-input', value: l.name, oninput: (e) => { l.name = e.target.value; markDirty(); renderListItemsOnly(); } }),
         el('button', { class: 'btn-danger', onclick: () => { if (confirm(`Excluir "${l.name}"?`)) { deleteLocation(l.id); ui.selectedLocationId = null; renderActiveTab(); } } }, 'Excluir'),
       ]),
+      buildImageGallery(l, renderActiveTab),
       labeledInput('Tags (separadas por vírgula)', l.tags.join(', '), (v) => { l.tags = parseTags(v); markDirty(); }, 'ex: reino-norte, interior'),
       labeledTextarea('Descrição', l.description, (v) => { l.description = v; markDirty(); }, 'Geografia, clima, cultura, atmosfera…'),
       labeledTextarea('Notas', l.notes, (v) => { l.notes = v; markDirty(); }),
@@ -175,6 +177,78 @@ function mentionsList(mentions) {
     el('div', { class: 'mention-loc' }, `${m.chapterTitle} › ${m.sceneTitle}`),
     el('div', { class: 'mention-snippet' }, m.snippet),
   ])));
+}
+
+// ================= GALERIA DE IMAGENS (personagens/locais) =================
+
+// Lê um arquivo de imagem e devolve um data URL já redimensionado/comprimido
+// (evita que fotos de câmera/celular, de vários MB, estourem o localStorage).
+function fileToCompressedDataUrl(file, maxDim = 1000, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error);
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function buildImageGallery(entity, onChange) {
+  if (!entity.images) entity.images = []; // compatibilidade com fichas salvas antes deste recurso
+  const wrap = el('div', { class: 'field' });
+  wrap.appendChild(el('label', {}, 'Imagens'));
+
+  const grid = el('div', { class: 'image-gallery' });
+  entity.images.forEach(img => {
+    grid.appendChild(el('div', { class: 'image-thumb' }, [
+      el('img', { src: img.dataUrl, onclick: () => openImageLightbox(img.dataUrl) }),
+      el('button', {
+        class: 'image-remove-btn', title: 'Remover imagem',
+        onclick: () => { entity.images = entity.images.filter(i => i.id !== img.id); markDirty(); onChange(); },
+      }, '✕'),
+    ]));
+  });
+
+  const fileInput = el('input', { type: 'file', accept: 'image/*', multiple: true, hidden: 'hidden' });
+  fileInput.addEventListener('change', async (e) => {
+    const files = [...e.target.files];
+    for (const file of files) {
+      try {
+        const dataUrl = await fileToCompressedDataUrl(file);
+        entity.images.push({ id: uid('img'), dataUrl });
+      } catch (err) {
+        alert('Falha ao carregar uma das imagens: ' + err.message);
+      }
+    }
+    markDirty();
+    onChange();
+    fileInput.value = '';
+  });
+
+  grid.appendChild(el('button', { class: 'image-add-btn', onclick: () => fileInput.click() }, '+ Adicionar'));
+  wrap.appendChild(grid);
+  wrap.appendChild(fileInput);
+  return wrap;
+}
+
+function openImageLightbox(dataUrl) {
+  const overlay = el('div', { class: 'lightbox-overlay', onclick: () => overlay.remove() }, [
+    el('img', { src: dataUrl, class: 'lightbox-img' }),
+  ]);
+  document.body.appendChild(overlay);
 }
 
 function labeledInput(label, value, onChange, placeholder = '') {
