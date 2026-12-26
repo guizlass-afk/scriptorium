@@ -66,8 +66,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-ui); }
 
-button { cursor: pointer; font-family: inherit; }
-input, textarea, select { font-family: inherit; font-size: 14px; }
+button { cursor: pointer; font-family: inherit; color: var(--text); }
+input, textarea, select { font-family: inherit; font-size: 14px; color: var(--text); }
 
 /* ---------- Topbar ---------- */
 .topbar {
@@ -111,7 +111,7 @@ h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-muted); }
   padding: 16px; display: flex; flex-direction: column; gap: 6px;
 }
 .card label { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
-.card input { padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+.card input, .card select { padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
 
 .stats-grid { flex-direction: row; justify-content: space-around; }
 .stat-tile { text-align: center; }
@@ -222,7 +222,7 @@ h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-muted); }
 .ent-link[data-type="location"] { background: #d1fae5; color: #065f46; }
 
 .autocomplete-menu {
-  position: absolute; z-index: 1000; background: white; border: 1px solid var(--border);
+  position: absolute; z-index: 1000; background: var(--bg-panel); border: 1px solid var(--border);
   border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,0.15); min-width: 180px; overflow: hidden;
 }
 .autocomplete-item { display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; font-size: 13px; cursor: pointer; }
@@ -233,7 +233,7 @@ h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-muted); }
 .link-menu { min-width: 220px; max-width: 320px; }
 .link-menu-search {
   width: 100%; box-sizing: border-box; border: none; border-bottom: 1px solid var(--border);
-  padding: 8px 10px; font-size: 13px; outline: none;
+  padding: 8px 10px; font-size: 13px; outline: none; background: transparent; color: var(--text);
 }
 .link-menu .autocomplete-item { justify-content: flex-start; }
 
@@ -257,5 +257,5 @@ h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-muted); }
 .pp-card .detail-header select { margin-right: 6px; }
 
 /* ---------- Busca ---------- */
-.search-input-big { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.search-input-big { width: 100%; padding: 12px; font-size: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-panel); color: var(--text); }
 .search-results h3 { margin-top: 16px; }
