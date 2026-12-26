@@ -23,9 +23,21 @@ function renderActiveTab() {
   (TAB_RENDERERS[activeTab] || renderDashboard)(root);
 }
 
+const THEMES = [
+  { value: 'neutro', label: 'Neutro' },
+  { value: 'fantasia', label: 'Fantasia' },
+  { value: 'scifi', label: 'Sci-Fi' },
+  { value: 'noir', label: 'Noir' },
+];
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme || 'neutro';
+}
+
 async function init() {
   state = await loadData();
   document.getElementById('app-title').textContent = state.project.title || 'Meu Livro';
+  applyTheme(state.project.theme);
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -43,6 +55,7 @@ async function init() {
       state = Object.assign(seedData(), parsed, { project: Object.assign(seedData().project, parsed.project || {}) });
       markDirty();
       document.getElementById('app-title').textContent = state.project.title;
+      applyTheme(state.project.theme);
       renderActiveTab();
     });
     e.target.value = '';

@@ -16,7 +16,7 @@ function uid(prefix) {
 function seedData() {
   return {
     version: 1,
-    project: { title: 'Meu Livro', author: '', wordGoal: 80000, theme: 'light' },
+    project: { title: 'Meu Livro', author: '', wordGoal: 80000, theme: 'neutro' },
     characters: [],
     locations: [],
     chapters: [],

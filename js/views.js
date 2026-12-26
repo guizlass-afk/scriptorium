@@ -46,6 +46,10 @@ function renderDashboard(root) {
       el('input', { value: state.project.author, oninput: (e) => { state.project.author = e.target.value; markDirty(); } }),
       el('label', {}, 'Meta de palavras'),
       el('input', { type: 'number', value: goal, oninput: (e) => { state.project.wordGoal = Number(e.target.value) || 0; markDirty(); updateProgressDisplay(); } }),
+      el('label', {}, 'Tema visual'),
+      el('select', {
+        onchange: (e) => { state.project.theme = e.target.value; markDirty(); applyTheme(e.target.value); },
+      }, THEMES.map(t => el('option', { value: t.value, ...(t.value === (state.project.theme || 'neutro') ? { selected: 'selected' } : {}) }, t.label))),
     ]),
     el('div', { class: 'card' }, [
       el('h3', { id: 'progress-label' }, progressLabel(total, goal, pct)),

@@ -136,17 +136,42 @@ function wrapRangeWithEntityLink(container, range, type, id, displayText) {
 
   range.deleteContents();
   range.insertNode(span);
-  const space = document.createTextNode(' ');
+  // Espaço visível + espaço de largura zero (​): o cursor fica posicionado ENTRE os
+  // dois caracteres, no meio do nó de texto — não na sua borda. Colado à borda de um
+  // elemento contentEditable="false" (ou no fim de um nó de texto de 1 caractere), o
+  // Chrome às vezes resolve a digitação seguinte como "dentro do span" (estendendo-o) ou
+  // perde a posição do cursor de vez — os dois bugs que isso evita, sem deixar espaço
+  // duplo visível no texto.
+  const space = document.createTextNode(' ​');
   span.after(space);
 
-  const sel = window.getSelection();
-  const r = document.createRange();
-  r.setStartAfter(space);
-  r.collapse(true);
-  sel.removeAllRanges();
-  sel.addRange(r);
+  // Se o texto logo depois já começava com um espaço (comum ao linkar uma palavra
+  // no meio de uma frase), remove-o para não deixar um espaço duplo no resultado.
+  const nextNode = space.nextSibling;
+  if (nextNode && nextNode.nodeType === Node.TEXT_NODE && nextNode.textContent.startsWith(' ')) {
+    nextNode.textContent = nextNode.textContent.slice(1);
+  }
 
+  // container.focus() pode resetar o cursor para o início do conteúdo (comportamento
+  // do Chrome ao focar um contentEditable) — por isso focamos ANTES de posicionar a
+  // seleção, nunca depois, senão o texto digitado em seguida entra no lugar errado.
   container.focus();
+  function placeCaretBetweenSpaces() {
+    const sel = window.getSelection();
+    const r = document.createRange();
+    r.setStart(space, 1);
+    r.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  placeCaretBetweenSpaces();
+
+  // O Chrome "corrige" de forma assíncrona (próximo tick) a posição do cursor quando
+  // ele fica colado a um elemento contentEditable="false" (nosso span de link) — e essa
+  // correção joga o cursor de volta para o início do texto. Por isso reafirmamos a
+  // posição correta de novo depois desse ajuste automático do navegador.
+  setTimeout(placeCaretBetweenSpaces, 0);
+
   // Manipulamos o DOM diretamente (sem o usuário digitar), então precisamos
   // disparar 'input' manualmente para sincronizar com o estado (scene.content)
   // — senão o link some assim que o usuário trocar de cena/aba sem digitar mais nada.
