@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.bak
+
+# Conteúdo do livro: fica só no PC de cada pessoa, nunca no repositório público.
+# (gerado quando alguém conecta a própria pasta do projeto em "Conectar pasta do projeto")
+data/
