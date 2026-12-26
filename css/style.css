@@ -159,6 +159,13 @@ h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-muted); }
 .ac-hint { font-size: 11px; color: var(--text-muted); }
 .autocomplete-item.active .ac-hint { color: #e0e7ff; }
 
+.link-menu { min-width: 220px; max-width: 320px; }
+.link-menu-search {
+  width: 100%; box-sizing: border-box; border: none; border-bottom: 1px solid var(--border);
+  padding: 8px 10px; font-size: 13px; outline: none;
+}
+.link-menu .autocomplete-item { justify-content: flex-start; }
+
 /* ---------- Timeline ---------- */
 .timeline-list { display: flex; flex-direction: column; gap: 4px; }
 .timeline-item { display: flex; align-items: center; gap: 14px; background: var(--bg-panel); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; cursor: pointer; }

@@ -314,18 +314,22 @@ function buildSceneEditorUI(scene) {
     el('button', { onclick: () => execCmd(contentDiv, 'bold') }, 'Negrito'),
     el('button', { onclick: () => execCmd(contentDiv, 'italic') }, 'Itálico'),
     el('button', {
-      onclick: () => {
-        const name = pickEntityViaPrompt('character');
-        if (name) linkSelectionToEntity(contentDiv, 'character', name.id, name.label);
+      onmousedown: (e) => {
+        e.preventDefault(); // evita que o clique no botão tire o foco/apague a seleção de texto
+        const range = captureSelectionRange(contentDiv);
+        if (!range) { alert('Selecione primeiro um trecho no texto (um pronome, um nome, um parágrafo inteiro…) e depois clique aqui para linká-lo.'); return; }
+        openEntityPickerMenu(contentDiv, 'character', range);
       },
     }, '🔗 Personagem'),
     el('button', {
-      onclick: () => {
-        const name = pickEntityViaPrompt('location');
-        if (name) linkSelectionToEntity(contentDiv, 'location', name.id, name.label);
+      onmousedown: (e) => {
+        e.preventDefault();
+        const range = captureSelectionRange(contentDiv);
+        if (!range) { alert('Selecione primeiro um trecho no texto (um pronome, um nome, um parágrafo inteiro…) e depois clique aqui para linká-lo.'); return; }
+        openEntityPickerMenu(contentDiv, 'location', range);
       },
     }, '🔗 Local'),
-    el('span', { class: 'hint' }, 'Dica: digite "@" no texto para linkar rapidamente. Ctrl+clique num link para ir até a ficha.'),
+    el('span', { class: 'hint' }, 'Selecione um trecho (pode ser um pronome ou um parágrafo) e clique em "Personagem"/"Local", ou digite "@" para linkar rápido pelo nome. Ctrl+clique num link para ir até a ficha.'),
   ]);
   wrap.appendChild(toolbar);
 
@@ -340,16 +344,6 @@ function buildSceneEditorUI(scene) {
   wrap.appendChild(labeledTextarea('Notas de continuidade / pesquisa', scene.continuity, (v) => { scene.continuity = v; markDirty(); }, 'ex: "ele já estava com o braço quebrado desde a cena 4"'));
 
   return wrap;
-}
-
-function pickEntityViaPrompt(type) {
-  const options = type === 'character' ? state.characters : state.locations;
-  if (!options.length) { alert(type === 'character' ? 'Nenhum personagem cadastrado ainda.' : 'Nenhum local cadastrado ainda.'); return null; }
-  const names = options.map((o, i) => `${i + 1}. ${o.name}`).join('\n');
-  const choice = prompt(`Selecione o número:\n${names}`);
-  const idx = Number(choice) - 1;
-  if (!options[idx]) return null;
-  return { id: options[idx].id, label: options[idx].name };
 }
 
 // ================= LINHA DO TEMPO =================

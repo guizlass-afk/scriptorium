@@ -119,55 +119,119 @@ function handleAutocompleteKeydown(e, container, onChange) {
 
 function insertEntityLink(container, item) {
   if (!autocompleteRange) return;
-  const span = document.createElement('span');
-  span.className = 'ent-link';
-  span.contentEditable = 'false';
-  span.dataset.type = item.type;
-  span.dataset.id = item.id;
-  span.textContent = item.label;
-
-  autocompleteRange.deleteContents();
-  autocompleteRange.insertNode(span);
-  const space = document.createTextNode(' ');
-  span.after(space);
-
-  const sel = window.getSelection();
-  const r = document.createRange();
-  r.setStartAfter(space);
-  r.collapse(true);
-  sel.removeAllRanges();
-  sel.addRange(r);
-
+  wrapRangeWithEntityLink(container, autocompleteRange, item.type, item.id, item.label);
   closeAutocomplete();
-  container.focus();
 }
 
-// Vincula a seleção de texto atual a um personagem/local (via botão da toolbar).
-function linkSelectionToEntity(container, type, id, label) {
-  const sel = window.getSelection();
-  if (!sel.rangeCount || sel.isCollapsed) return false;
-  const range = sel.getRangeAt(0);
-  if (!container.contains(range.commonAncestorContainer)) return false;
-
-  const text = range.toString();
+// Substitui o conteúdo do range por um span de link para a entidade, preservando
+// o texto exibido (displayText) tal como foi digitado/selecionado — pode ser o
+// nome completo, um pronome, ou um parágrafo inteiro.
+function wrapRangeWithEntityLink(container, range, type, id, displayText) {
   const span = document.createElement('span');
   span.className = 'ent-link';
   span.contentEditable = 'false';
   span.dataset.type = type;
   span.dataset.id = id;
-  span.textContent = text || label;
+  span.textContent = displayText;
 
   range.deleteContents();
   range.insertNode(span);
-  const space = document.createTextNode(' ');
+  const space = document.createTextNode(' ');
   span.after(space);
 
-  sel.removeAllRanges();
+  const sel = window.getSelection();
   const r = document.createRange();
   r.setStartAfter(space);
   r.collapse(true);
+  sel.removeAllRanges();
   sel.addRange(r);
-  return true;
+
+  container.focus();
+  // Manipulamos o DOM diretamente (sem o usuário digitar), então precisamos
+  // disparar 'input' manualmente para sincronizar com o estado (scene.content)
+  // — senão o link some assim que o usuário trocar de cena/aba sem digitar mais nada.
+  container.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+// Guarda a seleção de texto atual (antes de abrir qualquer menu, que poderia
+// colapsá-la) para uso posterior pelo menu de vínculo da toolbar.
+function captureSelectionRange(container) {
+  const sel = window.getSelection();
+  if (!sel.rangeCount || sel.isCollapsed) return null;
+  const range = sel.getRangeAt(0);
+  if (!container.contains(range.commonAncestorContainer)) return null;
+  return range.cloneRange();
+}
+
+// ---------- Menu "vincular a..." (botões da toolbar) ----------
+let linkMenuEl = null;
+let linkMenuOutsideHandler = null;
+
+function closeLinkMenu() {
+  if (linkMenuEl) { linkMenuEl.remove(); linkMenuEl = null; }
+  if (linkMenuOutsideHandler) { document.removeEventListener('mousedown', linkMenuOutsideHandler, true); linkMenuOutsideHandler = null; }
+}
+
+// Abre um menu (parecido com o autocomplete do "@", mas com busca) para escolher
+// a qual personagem/local vincular o texto já selecionado (savedRange), sem
+// depender de prompt() nativo — que costuma colapsar a seleção antes de conseguirmos usá-la.
+function openEntityPickerMenu(container, type, savedRange) {
+  closeLinkMenu();
+  const options = type === 'character' ? state.characters : state.locations;
+  const kindLabel = type === 'character' ? 'personagem' : 'local';
+  if (!options.length) {
+    alert(type === 'character' ? 'Nenhum personagem cadastrado ainda.' : 'Nenhum local cadastrado ainda.');
+    return;
+  }
+
+  linkMenuEl = document.createElement('div');
+  linkMenuEl.className = 'autocomplete-menu link-menu';
+
+  const search = document.createElement('input');
+  search.type = 'text';
+  search.placeholder = 'Buscar ' + kindLabel + '...';
+  search.className = 'link-menu-search';
+  linkMenuEl.appendChild(search);
+
+  const list = document.createElement('div');
+  linkMenuEl.appendChild(list);
+
+  function renderList(query) {
+    list.innerHTML = '';
+    const q = (query || '').toLowerCase();
+    const filtered = options.filter(o => o.name.toLowerCase().includes(q));
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'autocomplete-item';
+      empty.textContent = 'Nada encontrado.';
+      list.appendChild(empty);
+      return;
+    }
+    filtered.forEach((o, i) => {
+      const row = document.createElement('div');
+      row.className = 'autocomplete-item' + (i === 0 ? ' active' : '');
+      row.innerHTML = '<span class="ac-label">' + escapeHtml(o.name) + '</span>';
+      row.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        const displayText = savedRange.toString() || o.name;
+        wrapRangeWithEntityLink(container, savedRange, type, o.id, displayText);
+        closeLinkMenu();
+      });
+      list.appendChild(row);
+    });
+  }
+  renderList('');
+  search.addEventListener('input', () => renderList(search.value));
+  search.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closeLinkMenu(); } });
+
+  const rect = savedRange.getBoundingClientRect();
+  linkMenuEl.style.left = rect.left + window.scrollX + 'px';
+  linkMenuEl.style.top = rect.bottom + window.scrollY + 4 + 'px';
+  document.body.appendChild(linkMenuEl);
+  search.focus();
+
+  linkMenuOutsideHandler = (e) => { if (!linkMenuEl.contains(e.target)) closeLinkMenu(); };
+  document.addEventListener('mousedown', linkMenuOutsideHandler, true);
 }
 
 function escapeHtml(str) {
