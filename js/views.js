@@ -304,6 +304,13 @@ function buildSceneEditorUI(scene) {
     el('label', {}, 'Ordem cronológica'),
     el('input', { type: 'number', value: scene.chronOrder, style: 'width:70px', oninput: (e) => { scene.chronOrder = Number(e.target.value) || 0; markDirty(); } }),
   ]));
+  metaRow.appendChild(el('div', { class: 'field inline' }, [
+    el('label', {}, 'Data / época'),
+    el('input', {
+      value: scene.storyDate || '', placeholder: 'ex: 1842, ou 15/03, ou "Ano 3 da Era do Dragão"', style: 'width:220px',
+      oninput: (e) => { scene.storyDate = e.target.value; markDirty(); },
+    }),
+  ]));
   wrap.appendChild(metaRow);
 
   wrap.appendChild(labeledInput('Tags (separadas por vírgula)', scene.tags.join(', '), (v) => { scene.tags = parseTags(v); markDirty(); }, 'ex: ação, flashback'));
@@ -373,10 +380,14 @@ function renderTimeline(root) {
         class: 'timeline-item',
         onclick: () => { ui.selectedChapterId = sc.chapterId; ui.selectedSceneId = sc.id; switchTab('manuscrito'); },
       }, [
-        el('div', { class: 'timeline-order' }, ui.timelineMode === 'narrativa' ? (ch ? ch.title : '—') : `#${sc.chronOrder}`),
+        el('div', { class: 'timeline-order' }, ui.timelineMode === 'narrativa' ? (ch ? ch.title : '—') : (sc.storyDate || `#${sc.chronOrder}`)),
         el('div', { class: 'timeline-main' }, [
           el('div', { class: 'timeline-title' }, sc.title),
-          el('div', { class: 'timeline-sub' }, [pov ? `POV: ${pov.name} · ` : '', ch ? ch.title : '']),
+          el('div', { class: 'timeline-sub' }, [
+            sc.storyDate ? `${sc.storyDate} · ` : '',
+            pov ? `POV: ${pov.name} · ` : '',
+            ch ? ch.title : '',
+          ]),
         ]),
         statusBadge(sc.status, SCENE_STATUSES),
       ]);

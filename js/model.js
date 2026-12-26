@@ -85,7 +85,7 @@ function addScene(chapterId, title) {
   const maxChron = state.scenes.length ? Math.max(...state.scenes.map(s => s.chronOrder || 0)) : 0;
   const sc = {
     id: uid('sc'), chapterId, title: title || `Cena ${siblings.length + 1}`, order,
-    chronOrder: maxChron + 1, status: 'rascunho', povCharacterId: '', tags: [], content: '<p></p>', continuity: '',
+    chronOrder: maxChron + 1, storyDate: '', status: 'rascunho', povCharacterId: '', tags: [], content: '<p></p>', continuity: '',
   };
   state.scenes.push(sc);
   markDirty();
